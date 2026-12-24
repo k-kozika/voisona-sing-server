@@ -4,7 +4,6 @@ use super::{DictionaryReading, dictionary, numbers};
 use anyhow::{Context, Result, bail, ensure};
 use jpreprocess_njd::{NJD, pronunciation, unvoiced_vowel};
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fs,
@@ -83,7 +82,7 @@ impl TalkPronunciation {
         );
         let bytes = fs::read(path)
             .with_context(|| format!("read Talk pronunciation rules {}", path.display()))?;
-        let sha256 = format!("{:x}", Sha256::digest(&bytes));
+        let sha256 = super::sha256_hex(&bytes);
         let mut cursor = 0;
         let config = dictionary::config(&bytes, &mut cursor)?;
         let get = |key: &str| {

@@ -35,6 +35,17 @@ use network::Network;
 const MAX_FRAMES: usize = 12000;
 const UNVOICED: f64 = -1e10;
 
+fn sha256_hex(data: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    use std::fmt::Write;
+
+    let mut hex = String::with_capacity(64);
+    for byte in Sha256::digest(data) {
+        write!(hex, "{byte:02x}").unwrap();
+    }
+    hex
+}
+
 fn default_seed() -> u64 {
     1
 }

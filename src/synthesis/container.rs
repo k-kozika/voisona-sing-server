@@ -3,7 +3,6 @@
 use std::{collections::BTreeMap, fs, path::Path};
 
 use anyhow::{Context, Result, bail, ensure};
-use sha2::{Digest, Sha256};
 
 pub(super) struct Package {
     pub sha256: String,
@@ -36,7 +35,7 @@ impl AccentPackage {
         );
         let raw =
             fs::read(path).with_context(|| format!("read Talk accent model {}", path.display()))?;
-        let sha256 = format!("{:x}", Sha256::digest(&raw));
+        let sha256 = super::sha256_hex(&raw);
         let mut outer = Reader {
             bytes: &raw,
             pos: 0,
@@ -223,7 +222,7 @@ impl Package {
             "voice exceeds 512 MiB"
         );
         let raw = fs::read(path).with_context(|| format!("read voice {}", path.display()))?;
-        let sha256 = format!("{:x}", Sha256::digest(&raw));
+        let sha256 = super::sha256_hex(&raw);
         let mut outer = Reader {
             bytes: &raw,
             pos: 0,
@@ -299,7 +298,7 @@ impl TalkDurationPackage {
             "Talk voice exceeds 512 MiB"
         );
         let raw = fs::read(path).with_context(|| format!("read Talk voice {}", path.display()))?;
-        let sha256 = format!("{:x}", Sha256::digest(&raw));
+        let sha256 = super::sha256_hex(&raw);
         let mut outer = Reader {
             bytes: &raw,
             pos: 0,

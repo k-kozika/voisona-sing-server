@@ -4,7 +4,6 @@
 use super::numbers;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fs,
@@ -263,7 +262,7 @@ impl JapaneseDictionary {
         let root = path.parent().context("dict.bin needs a parent directory")?;
         let data = fs::read(&path).with_context(|| format!("read {}", path.display()))?;
         let number_rules = numbers::Rules::load(&path)?;
-        let sha256 = format!("{:x}", Sha256::digest(&data));
+        let sha256 = super::sha256_hex(&data);
         let mut cursor = 0;
         let rules = config(&data, &mut cursor)?;
         let word_rules = config(&data, &mut cursor)?;
@@ -604,7 +603,7 @@ impl JapaneseDictionary {
         let mut number_tokens = numbers::process(&self.number_rules, &tokens)?;
         let number_backend = number_tokens
             .as_ref()
-            .map(|_| "jpreprocess-njd-0.15.0; Talk static numeric rule comparison");
+            .map(|_| "jpreprocess-njd-0.17.0; Talk static numeric rule comparison");
         if let Some(processed) = &mut number_tokens {
             for token in processed {
                 token.pronunciation = self.clean_pronunciation(&token.pronunciation);

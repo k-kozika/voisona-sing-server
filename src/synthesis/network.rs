@@ -1,5 +1,6 @@
 use anyhow::{Context, Result, anyhow, ensure};
-use ort::{session::Session, value::Tensor};
+use ort::{environment::Environment, session::Session, value::Tensor};
+use std::sync::LazyLock;
 
 pub(super) struct Network {
     session: Session,
@@ -9,7 +10,9 @@ pub(super) struct Network {
 
 impl Network {
     pub fn new(bytes: &[u8], threads: usize) -> Result<Self> {
-        let session = Session::builder()?
+        static ENV: LazyLock<ort::Result<Environment>> = LazyLock::new(|| ort::init().build());
+        let env = ENV.as_ref().map_err(|e| anyhow!("{e}"))?;
+        let session = Session::builder(env)?
             .with_intra_threads(threads)
             .map_err(|e| anyhow!("{e}"))?
             .with_inter_threads(1)

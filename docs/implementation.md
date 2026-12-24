@@ -8,7 +8,7 @@
    mora, part-of-speech, and conjugation tables.
 2. The [pronunciation stage](../src/synthesis/talk_pronunciation.rs) applies
    long-vowel and devoicing markers and builds word, mora, and phoneme records.
-   The pipeline uses `jpreprocess-njd` 0.15.0 for number, pronunciation, and
+   The pipeline uses `jpreprocess-njd` 0.17.0 for number, pronunciation, and
    devoicing rules. The original analysis compared 49 number rule sets.
 3. The [accent model](../src/synthesis/talk_accent.rs) uses `naa.bin` for
    pitch accents and phrase connections. Missing resources cause an error.
@@ -25,7 +25,7 @@
 The [Singer table](../resources/README.md) is embedded at build time. The
 [Talk resources](downloads.md#japanese-dictionary) load from disk. Rust runs
 inference and signal processing locally using the ONNX Runtime CPU shared
-library. The tested combination used ONNX Runtime 1.29.0 and `ort` 2.0.0-rc.13.
+library. The tested combination used ONNX Runtime 1.32.0 and `ort` 2.0.0-rc.15.
 
 ## Acoustic rendering
 
