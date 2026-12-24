@@ -1,3 +1,7 @@
 /target
-config.json
+/config.json
 models/
+/legacy/
+
+__pycache__/
+/song-downloads/

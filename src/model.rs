@@ -1,261 +1,117 @@
-//! API response shapes and selection rules for Song voice files.
+use std::{
+    cmp::Reverse,
+    fs,
+    path::{Path, PathBuf},
+};
 
-use std::collections::HashSet;
-use std::fmt;
-use std::path::Path;
+use anyhow::{Context, Result, bail};
 
-use serde::Deserialize;
+use crate::synthesis::TalkDurationModel;
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct Named {
-    pub name: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(untagged)]
-pub enum OneOrMany<T> {
-    One(T),
-    Many(Vec<T>),
-}
-
-impl<T> OneOrMany<T> {
-    pub fn into_vec(self) -> Vec<T> {
-        match self {
-            Self::One(value) => vec![value],
-            Self::Many(values) => values,
+fn collect_talk(root: &Path, paths: &mut Vec<PathBuf>) -> Result<()> {
+    for entry in fs::read_dir(root).with_context(|| format!("scan {}", root.display()))? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        let path = entry.path();
+        if kind.is_dir() {
+            collect_talk(&path, paths)?;
+        } else if kind.is_file()
+            && entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| name.contains("_ja_JP_") && name.ends_with("_tts.tsnvoice"))
+        {
+            paths.push(path);
         }
     }
+    Ok(())
 }
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct VoiceFile {
-    pub name: String,
-    pub version: String,
-    #[serde(default)]
-    pub hash: Option<String>,
-    #[serde(default)]
-    pub active_after_this_version: Option<String>,
+fn version(path: &Path) -> Vec<u32> {
+    path.parent()
+        .and_then(Path::file_name)
+        .and_then(|v| v.to_str())
+        .unwrap_or_default()
+        .split('.')
+        .map_while(|part| part.parse().ok())
+        .collect()
 }
 
-impl VoiceFile {
-    pub fn voice_id(&self) -> &str {
-        Path::new(&self.name)
-            .file_stem()
-            .and_then(|value| value.to_str())
-            .unwrap_or(&self.name)
+fn select_talk<T>(
+    roots: &[&Path],
+    explicit: Option<&Path>,
+    load: impl Fn(&Path) -> Result<T>,
+) -> Result<T> {
+    if let Some(path) = explicit {
+        return load(path).with_context(|| format!("loading Talk {}", path.display()));
     }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct VoiceRecord {
-    pub name: String,
-    #[serde(default)]
-    pub id: Option<i64>,
-    #[serde(rename = "type", default)]
-    pub kind: Option<Named>,
-    #[serde(default)]
-    pub speaker: Option<Named>,
-    #[serde(default)]
-    pub language: Option<Named>,
-    #[serde(default)]
-    pub voicefiles: Vec<VoiceFile>,
-}
-
-impl VoiceRecord {
-    pub fn kind_name(&self) -> Option<&str> {
-        self.kind.as_ref().map(|value| value.name.as_str())
-    }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct LicenseRecord {
-    #[serde(default)]
-    pub is_valid: Option<bool>,
-    #[serde(default)]
-    pub purchase_link: Option<String>,
-    #[serde(default)]
-    pub voices: Option<OneOrMany<VoiceRecord>>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct StatusResponse {
-    #[serde(default)]
-    pub licenses: Vec<LicenseRecord>,
-    #[serde(default)]
-    pub trial_licenses: Vec<LicenseRecord>,
-    #[serde(default)]
-    pub purchase_flow: serde_json::Value,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LicenseKind {
-    License,
-    Trial,
-}
-
-impl fmt::Display for LicenseKind {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::License => formatter.write_str("license"),
-            Self::Trial => formatter.write_str("trial"),
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct Selection {
-    pub kind: LicenseKind,
-    pub voice: VoiceRecord,
-    pub file: VoiceFile,
-}
-
-impl Selection {
-    pub fn voice_id(&self) -> &str {
-        self.file.voice_id()
-    }
-
-    pub fn label(&self) -> String {
-        format!(
-            "{} {} ({})",
-            self.voice.name,
-            self.file.version,
-            self.voice
-                .speaker
-                .as_ref()
-                .map(|speaker| speaker.name.as_str())
-                .unwrap_or("-")
-        )
-    }
-}
-
-/// Return every `TSSinger` voice file, licenses first, then trials.
-///
-/// Duplicate `(voice name, version)` pairs are collapsed in favour of the
-/// license entry. A trial record never replaces a paid license.
-pub fn select_song(
-    status: &StatusResponse,
-    include_trials: bool,
-    latest_only: bool,
-) -> Vec<Selection> {
-    let mut result = Vec::new();
-    let mut seen = HashSet::new();
-
-    for (records, kind) in [
-        (&status.licenses, LicenseKind::License),
-        (&status.trial_licenses, LicenseKind::Trial),
-    ] {
-        if kind == LicenseKind::Trial && !include_trials {
+    for root in roots {
+        if !root.is_dir() {
             continue;
         }
-        for record in records {
-            if record.is_valid == Some(false) {
-                continue;
-            }
-            let Some(voices) = &record.voices else {
-                continue;
-            };
-            for voice in voices.clone().into_vec() {
-                if voice.kind_name() != Some("TSSinger") {
-                    continue;
+        let mut paths = Vec::new();
+        collect_talk(root, &mut paths)?;
+        paths.sort_by_cached_key(|path| (Reverse(version(path)), path.clone()));
+        for path in paths {
+            match load(&path) {
+                Ok(model) => {
+                    eprintln!("Using Talk {}", path.display());
+                    return Ok(model);
                 }
-                let files: Vec<VoiceFile> = if latest_only {
-                    voice.voicefiles.last().cloned().into_iter().collect()
-                } else {
-                    voice.voicefiles.clone()
-                };
-                for file in files {
-                    if file.name.is_empty() || file.version.is_empty() {
-                        continue;
-                    }
-                    if seen.insert((voice.name.clone(), file.version.clone())) {
-                        result.push(Selection {
-                            kind,
-                            voice: voice.clone(),
-                            file,
-                        });
-                    }
-                }
+                Err(error) => eprintln!("Skipping Talk {}: {error:#}", path.display()),
             }
         }
     }
+    bail!("No compatible Japanese Talk package found. Download Talk voices or specify --talk-model")
+}
 
-    result
+/// Use local models first, then check the installed Talk voices.
+pub fn load_talk(
+    models: &Path,
+    explicit: Option<&Path>,
+    threads: usize,
+) -> Result<TalkDurationModel> {
+    let installed =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../Techno-Speech/VoiSona Talk/voices/Talker");
+    select_talk(&[models, &installed], explicit, |path| {
+        TalkDurationModel::load_with_pitch(path, threads)
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn voice(name: &str, kind: &str, versions: &[&str]) -> VoiceRecord {
-        VoiceRecord {
-            name: name.to_string(),
-            id: Some(1),
-            kind: Some(Named {
-                name: kind.to_string(),
-            }),
-            speaker: Some(Named {
-                name: "Speaker".to_string(),
-            }),
-            language: Some(Named {
-                name: "ja_JP".to_string(),
-            }),
-            voicefiles: versions
-                .iter()
-                .map(|version| VoiceFile {
-                    name: format!("{name}.tsnvoice"),
-                    version: (*version).to_string(),
-                    hash: None,
-                    active_after_this_version: None,
-                })
-                .collect(),
+    #[test]
+    fn latest_loadable_japanese_talk_wins() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("sing-talk-test-{}", std::process::id()));
+        for (id, ver) in [
+            ("a_ja_JP_x_tts", "2.9"),
+            ("a_ja_JP_x_tts", "2.10"),
+            ("b_ja_JP_y_tts", "3.0"),
+            ("a_en_US_x_tts", "4.0"),
+            ("c_ja_JP_z_svss", "5.0"),
+        ] {
+            let dir = root.join(id).join(ver);
+            fs::create_dir_all(&dir)?;
+            fs::write(dir.join(format!("{id}.tsnvoice")), [])?;
         }
-    }
-
-    fn record(kind: &str, versions: &[&str]) -> LicenseRecord {
-        LicenseRecord {
-            is_valid: Some(true),
-            purchase_link: None,
-            voices: Some(OneOrMany::One(voice(
-                "song_ja_JP_f001_svss",
-                kind,
-                versions,
-            ))),
-        }
+        let result = select_talk(&[&root], None, |path| {
+            if version(path) == [3, 0] {
+                bail!("unsupported");
+            }
+            Ok(version(path))
+        });
+        fs::remove_dir_all(root)?;
+        assert_eq!(result?, [2, 10]);
+        Ok(())
     }
 
     #[test]
-    fn selects_only_song_and_prefers_license_records() {
-        let status = StatusResponse {
-            licenses: vec![record("TSSinger", &["2.0.0", "2.0.1"])],
-            trial_licenses: vec![
-                record("TSSinger", &["2.0.1", "2.1.0"]),
-                record("TSTalker", &["1.0.0"]),
-            ],
-            purchase_flow: serde_json::Value::Null,
-        };
-
-        let all = select_song(&status, true, false);
-        assert_eq!(all.len(), 3);
-        assert_eq!(all[0].kind, LicenseKind::License);
-        assert_eq!(all[0].file.version, "2.0.0");
-        assert_eq!(all[1].file.version, "2.0.1");
-        assert_eq!(all[2].file.version, "2.1.0");
-
-        let latest = select_song(&status, true, true);
-        assert_eq!(latest.len(), 2);
-        assert_eq!(latest[0].file.version, "2.0.1");
-        assert_eq!(latest[1].file.version, "2.1.0");
-    }
-
-    #[test]
-    fn can_exclude_trials() {
-        let status = StatusResponse {
-            licenses: vec![record("TSSinger", &["2.0.0"])],
-            trial_licenses: vec![record("TSSinger", &["1.0.0"])],
-            purchase_flow: serde_json::Value::Null,
-        };
-        let selected = select_song(&status, false, false);
-        assert_eq!(selected.len(), 1);
-        assert_eq!(selected[0].kind, LicenseKind::License);
+    fn explicit_path_bypasses_discovery() -> Result<()> {
+        let file = Path::new("custom.tsnvoice");
+        assert_eq!(select_talk(&[], Some(file), |p| Ok(p.to_owned()))?, file);
+        assert!(select_talk(&[], None, |_| Ok(())).is_err());
+        Ok(())
     }
 }

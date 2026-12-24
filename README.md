@@ -1,68 +1,74 @@
 # voisona-sing-server
 
-Rust client and CLI for the VoiSona Song (`TSSinger`) license/download API.
+A local HTTP server that reads Japanese text aloud using a VoiSona Sing voice.
+VoiSona Talk supplies the rhythm and intonation.
 
-The binary is `download_all_song`. It logs in with the account stored in
-`Talker/config.json`, reads `licenses/status`, selects every `TSSinger` record,
-and downloads each catalog version into:
+## Usage
 
-```
-<output>/<voice>/<version>/<file>
-```
+Install Rust with Cargo, uv, Python 3.11+, and the ONNX Runtime CPU shared library.
+Set `ORT_DYLIB_PATH` to the library file if the system cannot find it.
 
-The field named `license_key` in `config.json` is the account password used by
-the API, not a per-voice key. The config path is selected in this order:
-`--config`, `$VOISONA_CONFIG`, then
-`Techno-Speech/VoiSona Talk/Talker/config.json` relative to the current working
-directory.
+Run these commands from the repository root. Replace the config path with your
+VoiSona Talk account configuration.
 
-## Run
-
-```bash
-cargo run --bin download_all_song -- \
-  --config "../Techno-Speech/VoiSona Talk/Talker/config.json" \
-  --output models
+```sh
+uv run scripts/download_models.py --config "/path/to/Talker/config.json"
+cargo run --release
 ```
 
-The default is the full parity set:
+The first command downloads the Japanese dictionary and all available
+Talk and Sing versions, including trials. Add `--no-trials` to exclude trials.
+The server uses one compatible Japanese Talk package for rhythm and intonation.
+The server automatically lists all compatible Japanese Sing packages under
+`models/`, including installed trials. Select a version from the style menu
+when a speaker has multiple versions. Restart after adding packages.
 
-- every version of every licensed Song voice (12 files for the two Chis-A
-  licenses on the reference account)
-- every version of every Song trial (75 files across 41 trial licenses)
+The downloader saves older voices and their DLLs in `legacy/` and automatically
+[converts them](docs/downloads.md#legacy-sing-voices) into standalone packages
+in `models/`. Conversion requires x86-64 Linux, Wine, winegcc, GNU objdump (binutils) and a C compiler.
+It can take an hour or more per voice. Use `--skip-conversion` to defer it.
 
-That is 87 files on the reference account. Use `--latest-only` for one file per
-voice: 2 Chis-A files plus 41 trials = 43 files.
+Open [the speech demo](http://127.0.0.1:3000/) to try it. The server has no
+authentication. Keep it on localhost unless you provide access controls.
 
-## Options
+## CLI arguments
 
-```text
---config PATH       Talker/config.json
--o, --output DIR    output directory (default: song-downloads)
---no-trials         skip trial_licenses
---latest-only       take only the last version of each voice
---overwrite         replace an existing file even if its hash is wrong
---no-verify         skip catalog hash verification
---dry-run           resolve and print URLs without downloading
---voice TEXT        filter by voice name or speaker
---limit N           stop after N selected files
--q, --quiet         suppress the per-file start line
+Pass server options after `--`, for example
+`cargo run --release -- --listen 127.0.0.1:50021`.
+
+| Option | Purpose | Default |
+| --- | --- | --- |
+| `-l, --listen IP:PORT` | Bind address | `127.0.0.1:3000` |
+| `--models DIR` | Look up models and dictionary files here | `models/` |
+| `--model FILE` | Limit the list to these Sing files. Repeat as needed. | All compatible versions |
+| `--talk-model FILE` | Select the Talk package | Highest compatible Japanese version |
+| `--dictionary PATH` | Select a dictionary directory or `dict.bin` | Automatic |
+
+See [download options](docs/downloads.md) and [offline WAV synthesis](docs/synthesis.md)
+for the other commands.
+
+## API
+
+The four endpoints follow the VOICEVOX request flow. **The query JSON is specific
+to this server.** Clients can pass it through unchanged or edit `speedScale`.
+
+| Endpoint | Input | Response |
+| --- | --- | --- |
+| `GET /speakers` | None | Speakers with UUIDs and numeric style IDs |
+| `GET /speaker_info` | `speaker_uuid`, optional `resource_format=base64\|url` | Speaker and style details |
+| `POST /audio_query` | URL parameters `text` and `speaker` | JSON such as `{"speaker":0,"text":"こんにちは。","speedScale":1.0}` |
+| `POST /synthesis` | Query JSON body, optional `speaker` URL override | 48 kHz mono PCM16 WAV |
+
+Use `styles[].id` from `/speakers` for `speaker`. The latest available Chis-A version uses `0`.
+Higher `speedScale` values produce faster speech. Each request accepts up to
+1,000 characters and can produce up to 60 seconds of audio.
+
+```sh
+base=http://127.0.0.1:3000
+curl -fsS -X POST -G "$base/audio_query" \
+  --data-urlencode 'text=こんにちは。' --data-urlencode 'speaker=0' -o query.json
+curl -fsS "$base/synthesis" -H 'Content-Type: application/json' \
+  --data-binary @query.json -o hello.wav
 ```
 
-## Integrity and layout
-
-Downloads are streamed to a sibling `.part` file, checked against the catalog
-hash (MD5 for the current 32-hex hashes; SHA-256 is supported for 64-hex
-hashes), and moved into place with `rename`. An existing file is skipped only
-when its hash matches. A hash mismatch aborts that file and leaves the existing
-file alone unless `--overwrite` is set.
-
-The downloader is product-agnostic; the parser in the Python `voisona` package
-is Talk-specific. A Song `.tsnvoice` downloads and verifies, but its container
-layout is not parsed by that package yet.
-
-## Build and test
-
-```bash
-cargo test
-cargo clippy --all-targets
-```
+See [API behavior and errors](docs/api.md) and [implementation and tests](docs/implementation.md).

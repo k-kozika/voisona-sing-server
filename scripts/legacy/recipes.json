@@ -1,0 +1,514 @@
+[
+  {
+    "path": "dll/nitech-jp_en_US_f008_svss/1.0.0/ts_W7qip1YaqUYJ2ho1.dll",
+    "sha256": "cc59cd5a3629cba72578d4ab3e9e1f76a77d0dfca20af222105c4f9c347a402c",
+    "voice": {
+      "path": "models/nitech-jp_en_US_f008_svss/1.0.0/nitech-jp_en_US_f008_svss.tsnvoice",
+      "sha256": "7a916aee6d55d0b4b7759fa535e1c458b13d017414bf5f2a36776f10d3df8b31"
+    },
+    "sizes": [
+      "45250",
+      "51200",
+      "1030000",
+      "7000",
+      "829600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/nitech-jp_en_US_f008_svss/1.1.0/ts_W7qip1YaqUYJ2ho1.dll",
+    "sha256": "ca6388739c4d1ec36a484d47113f986c14e42c95b1a560883febf5f9c52b918f",
+    "voice": {
+      "path": "models/nitech-jp_en_US_f008_svss/1.1.0/nitech-jp_en_US_f008_svss.tsnvoice",
+      "sha256": "942d67ea09dbdca42f4b6196b3d01870c0cfcb67c08ac094a2bb6229ea58120c"
+    },
+    "sizes": [
+      "45250",
+      "51200",
+      "1030000",
+      "7000",
+      "829600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/nitech-jp_ja_JP_f008_svss/1.0.0/ts_wwX8rBrb3j2xfHDA.dll",
+    "sha256": "2762ad30bf009c505ad45c73362c54578fe3e85f40cfa3935c2634ea7f9864f7",
+    "voice": {
+      "path": "models/nitech-jp_ja_JP_f008_svss/1.0.0/nitech-jp_ja_JP_f008_svss.tsnvoice",
+      "sha256": "83e4f0b08499244f3e3bbfa3c4dbe2ef8f308e505a98d3a5d244c4ee59f252a4"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/nitech-jp_ja_JP_f008_svss/1.1.0/ts_wwX8rBrb3j2xfHDA.dll",
+    "sha256": "5911e327a154d5e08dce6f25524874ce1045a36f47021ee6b8994b0dd8f89a94",
+    "voice": {
+      "path": "models/nitech-jp_ja_JP_f008_svss/1.1.0/nitech-jp_ja_JP_f008_svss.tsnvoice",
+      "sha256": "eb11ae2ad9ba8b1dc950ce7b63c38063eaedf49bdb2721c45ee1e50b78d1f0c5"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "7000",
+      "829600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/nitech-jp_ja_JP_f008_svss/1.2.0/ts_wwX8rBrb3j2xfHDA.dll",
+    "sha256": "50c8de874cd9dbb66f5afa4a7d5286f09d4a2fe1b49a6b611a45fba630a9b651",
+    "voice": {
+      "path": "models/nitech-jp_ja_JP_f008_svss/1.2.0/nitech-jp_ja_JP_f008_svss.tsnvoice",
+      "sha256": "eb11ae2ad9ba8b1dc950ce7b63c38063eaedf49bdb2721c45ee1e50b78d1f0c5"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "7000",
+      "829600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/nitech-jp_ja_JP_f008_svss/1.3.0/ts_wwX8rBrb3j2xfHDA.dll",
+    "sha256": "41011a346f45407d84f1d17aa526f80f3b65305c5b8ea46b0c7a5a5dcaf2a778",
+    "voice": {
+      "path": "models/nitech-jp_ja_JP_f008_svss/1.3.0/nitech-jp_ja_JP_f008_svss.tsnvoice",
+      "sha256": "20e6f4e60dee6df5ed476acca87e46d931403e39c570d99fa90749e8a15cc203"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "7000",
+      "829600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/nitech-jp_ja_JP_f008_svss/1.5.0/ts_wwX8rBrb3j2xfHDA.dll",
+    "sha256": "fd5f8499bf4ff8d9ada962cd2d244cfc7dbcd5c64dab9890bb5af27f9c9d8e70",
+    "voice": {
+      "path": "models/nitech-jp_ja_JP_f008_svss/1.5.0/nitech-jp_ja_JP_f008_svss.tsnvoice",
+      "sha256": "814fe0e46c1e0a5d1084951332f9efe08d4d9d50c5540a7dbd00229f2e03bc27"
+    },
+    "sizes": [
+      "30750",
+      "51200",
+      "1030000",
+      "7000",
+      "829600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/s-s-s-llc_ja_JP_f812_svss/1.1.0 ported from CeVIO AI/ts_mvT2QZYFcfMwfACS.dll",
+    "sha256": "3c4ca625ec08d316d5b8f337d111c297de92f2873a27d70a7bdfdcdabcd7c3f6",
+    "voice": {
+      "path": "models/s-s-s-llc_ja_JP_f812_svss/1.1.0 ported from CeVIO AI/s-s-s-llc_ja_JP_f812_svss.tsnvoice",
+      "sha256": "a5c2ade8cb190466cb524f75a322d8de6bf5c926b3ca1b2b03e4933317b1b2c9"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1032000",
+      "6000",
+      "830400",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/s-s-s-llc_ja_JP_f820_svss/1.0.2 ported from CeVIO AI/ts_KkuHY8tu56HpsqbN.dll",
+    "sha256": "adde8775f54a7119aa919d6598464a0ed9990e8ef660ce7402101f5f3aabf2bd",
+    "voice": {
+      "path": "models/s-s-s-llc_ja_JP_f820_svss/1.0.2 ported from CeVIO AI/s-s-s-llc_ja_JP_f820_svss.tsnvoice",
+      "sha256": "8db6ec5914b982bcff1a068e80f14ac869244c07a8c572aa274d2de51fba1c5b"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1054000",
+      "6000",
+      "848000",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/s-s-s-llc_ja_JP_f821_svss/1.0.1 ported from CeVIO AI/ts_iU3PuTH4G6eybmkK.dll",
+    "sha256": "2f77872896d22bb7d006c329d55983fffa25c0a120b6516718f830e9904fcf25",
+    "voice": {
+      "path": "models/s-s-s-llc_ja_JP_f821_svss/1.0.1 ported from CeVIO AI/s-s-s-llc_ja_JP_f821_svss.tsnvoice",
+      "sha256": "38ef0a5bb35663f07254159d1dc2a0534926f6829861f58ee79718a9e7a53645"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1080000",
+      "6000",
+      "868800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_en_US_f808_svss/1.0.2 ported from CeVIO AI/ts_4h6cgqcsyg58v2mh.dll",
+    "sha256": "0fd63de580f1d271943f7f0a0ed7a9d043373290616b3c540d8f745825754f71",
+    "voice": {
+      "path": "models/techno-sp_en_US_f808_svss/1.0.2 ported from CeVIO AI/techno-sp_en_US_f808_svss.tsnvoice",
+      "sha256": "6b9b367082fd74e2ad44342deb61634799ee52c0d156ba06348836935ee677a0"
+    },
+    "sizes": [
+      "44500",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f801_svss/1.0.1 ported from CeVIO AI/ts_gtsy47v7b63t9hs6.dll",
+    "sha256": "da09599ff6f1d28953f4650503e8ce8b2a6ee5fe611d5fbb058d26d23c4e3d72",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f801_svss/1.0.1 ported from CeVIO AI/techno-sp_ja_JP_f801_svss.tsnvoice",
+      "sha256": "8e77928b5d794726ca613f637a59a558a57b10ebb335b690b8f14df35443f7f1"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f802_svss/1.0.1 ported from CeVIO AI/ts_5feqfqg25gypg18g.dll",
+    "sha256": "316688263a92f45af2f3ef1d917c66a5616da107dcde04c63fd80b6590338099",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f802_svss/1.0.1 ported from CeVIO AI/techno-sp_ja_JP_f802_svss.tsnvoice",
+      "sha256": "e9b2f7661ee0d57755eae0d201b1e44032c6ace69c28ae0fa10163b58f40fb45"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1032000",
+      "6000",
+      "830400",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f803_svss/1.0.1 ported from CeVIO AI/ts_b1oo2cye3g33uhid.dll",
+    "sha256": "b1eccbab4f807d98831872a7253fbaf53f60f3cb767e06830f75250e47828fea",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f803_svss/1.0.1 ported from CeVIO AI/techno-sp_ja_JP_f803_svss.tsnvoice",
+      "sha256": "2532cb8d53e979e10510b7255db1c90ab7d43f3d917abff3ea7881796998e3dd"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f808_svss/1.0.1 ported from CeVIO AI/ts_iaRhBbAtzkBkx5KM.dll",
+    "sha256": "653b6e2a380392ee0acb1cfa61e9fcdf711ca3440e456cde1625b56068ef5e6c",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f808_svss/1.0.1 ported from CeVIO AI/techno-sp_ja_JP_f808_svss.tsnvoice",
+      "sha256": "f8edb23d500ae7047f00925c6314a6d7a4c920b0837cad6952bcc8877283bdec"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f811_svss/1.1.0 ported from CeVIO AI/ts_y37HQpnagutmjxFm.dll",
+    "sha256": "30fc93fcb4d985dea2bcbe9530ac77c815b9cd27643af4dc94e8540350b9a31a",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f811_svss/1.1.0 ported from CeVIO AI/techno-sp_ja_JP_f811_svss.tsnvoice",
+      "sha256": "979801ed9fd2711124c9e961f0c9cbced74025c9bf57b5c207de9cb7016658ab"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f815_svss/1.0.1 ported from CeVIO AI/ts_skN76jeVCcWEMnpP.dll",
+    "sha256": "0100d82e1d34558b541bca29db10e1c557bce8ce885eefdec5a8a89d43bc9eb1",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f815_svss/1.0.1 ported from CeVIO AI/techno-sp_ja_JP_f815_svss.tsnvoice",
+      "sha256": "5ad423549ba46bf5d4147e5c22e73e8421341164b24be967a6899b827efd6d0d"
+    },
+    "sizes": [
+      "30750",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f824_svss/1.0.0 ported from CeVIO AI/ts_iSaNmM2hdzgeVQGM.dll",
+    "sha256": "8751c67f3e00f7c81f5e56bc6638ae87f3ad8df52e9c2fc3143d3e87f31df017",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f824_svss/1.0.0 ported from CeVIO AI/techno-sp_ja_JP_f824_svss.tsnvoice",
+      "sha256": "cdc4e0dccb36b4862cdba483118c7ffaa5d40dbb4514a4210f14c94cdb59f884"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f830_svss/1.0.0 ported from CeVIO AI/ts_6qSXZXxbL3y9iiuA.dll",
+    "sha256": "8f297c232adae9c368e4d0c57d68c5a790d1304eb1cb649fddab4309f69c1ec8",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f830_svss/1.0.0 ported from CeVIO AI/techno-sp_ja_JP_f830_svss.tsnvoice",
+      "sha256": "40149997c8bd58f6ab25f24e07fa87af82df4213893abfb4091750a68acbe4a2"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f830_svss/1.2.1/ts_6qSXZXxbL3y9iiuA.dll",
+    "sha256": "df88cb4b2c6d8a11469e400b87ec4f0f6fdd9ca27213ac4716781662335d2f18",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f830_svss/1.2.1/techno-sp_ja_JP_f830_svss.tsnvoice",
+      "sha256": "b1e1eb49bf6bb94a84c7371e1d0295bc6eb24f67e7a390ddd5a6a4fd8bf4d519"
+    },
+    "sizes": [
+      "41900",
+      "51200",
+      "1081000",
+      "6000",
+      "869600",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f831_svss/1.0.1 ported from CeVIO AI/ts_Mp3Wr5G5psTjdAyP.dll",
+    "sha256": "9fa9e4e59de7e09966881b14ed7575081558d7672db825de92f4b17b02c89bb8",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f831_svss/1.0.1 ported from CeVIO AI/techno-sp_ja_JP_f831_svss.tsnvoice",
+      "sha256": "67b20940b450823266c3b9504dd45636897b90ae14a131346a3dac6a053a978d"
+    },
+    "sizes": [
+      "41900",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f833_svss/1.0.1 ported from CeVIO AI/ts_6d3yAkBaHuyMjcUj.dll",
+    "sha256": "930edb6a87c6a3e0b602a7467092e040a99b44acfd80cb1fc704305fc42bd8de",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f833_svss/1.0.1 ported from CeVIO AI/techno-sp_ja_JP_f833_svss.tsnvoice",
+      "sha256": "0720c09fe4c97aaa3cd87d1e4d9d15a707748e0669725c0a8773a413ee9c9db4"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f834_svss/1.0.2/ts_SqZDgEFAfh66ZVUS.dll",
+    "sha256": "8549b368677ada0a9d8ae78278fc5e97c94273992da6551d5cdd06fcf1d56cea",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f834_svss/1.0.2/techno-sp_ja_JP_f834_svss.tsnvoice",
+      "sha256": "20796f9fda6faba58dc893cff3db5b473a8f67327c0d51e6ef2fec162a14fb81"
+    },
+    "sizes": [
+      "30750",
+      "51200",
+      "1070000",
+      "7000",
+      "861600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f972_svss/1.0.0/ts_GLshpnZcB4yBhFHX.dll",
+    "sha256": "1d4c4bb45fc2771b47f0bd4f064ad19ccd1f06602a5f3b22489dc32bacdab63c",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f972_svss/1.0.0/techno-sp_ja_JP_f972_svss.tsnvoice",
+      "sha256": "45cceefd9713c3341b477e47c655dd78a892edd3265ba89cad66d748a7733843"
+    },
+    "sizes": [
+      "41800",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f973_svss/1.0.0/ts_huRjcmrfXqzki6Nh.dll",
+    "sha256": "8f2dfc22d7862a697cd7e9d5817149d2bc218b42527853ab8488b6c685b87106",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f973_svss/1.0.0/techno-sp_ja_JP_f973_svss.tsnvoice",
+      "sha256": "9fbac81bda5ef8a10377056270c6e4443866803ea5b35c8af80f3a4e14e68666"
+    },
+    "sizes": [
+      "41900",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f974_svss/1.0.0/ts_CMxU3bZHJLnWLiti.dll",
+    "sha256": "e78eafc5c0c238bb074424346a54028a0881bdf2d418f3e8e345cde6ad945d7b",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f974_svss/1.0.0/techno-sp_ja_JP_f974_svss.tsnvoice",
+      "sha256": "ebfc3465f80789b63d17412e068ee3d4c0734c960da75680c04172be446d9cb9"
+    },
+    "sizes": [
+      "41900",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_f975_svss/1.0.0/ts_dKrXe2Zfrzp7r8Ap.dll",
+    "sha256": "3424625b558e0c6a780f555778b14517481a7905c462899342beed560b1af516",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_f975_svss/1.0.0/techno-sp_ja_JP_f975_svss.tsnvoice",
+      "sha256": "b50a38190552adb820b995da33bf3411ff83c519370d4f007ca8f4e6b7864797"
+    },
+    "sizes": [
+      "41900",
+      "51200",
+      "1030000",
+      "6000",
+      "828800",
+      "56800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_m867_svss/1.0.0/ts_mKpDL7JCkCYG3WWK.dll",
+    "sha256": "7be0da481609ca796183719d0f84bfe76a69982f92cf0e235812ba3db3b72003",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_m867_svss/1.0.0/techno-sp_ja_JP_m867_svss.tsnvoice",
+      "sha256": "b0e90f4face2a075e9c290990d23e96692bf10d50c27b9e3db867210ab9d525f"
+    },
+    "sizes": [
+      "30750",
+      "51200",
+      "1030000",
+      "7000",
+      "829600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_m867_svss/1.1.0/ts_mKpDL7JCkCYG3WWK.dll",
+    "sha256": "ea9b2b4ff8f491363c092da58e32c8c0d69f80497fb9ab070256d97aab822da4",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_m867_svss/1.1.0/techno-sp_ja_JP_m867_svss.tsnvoice",
+      "sha256": "d3255bdff7ded4d46198665b7a98d49f3727566e0a0e3bcdd108d61f5b93b05b"
+    },
+    "sizes": [
+      "41900",
+      "51200",
+      "1080000",
+      "7000",
+      "869600",
+      "44800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_m867_svss/2.0.0 Beta/ts_mKpDL7JCkCYG3WWK.dll",
+    "sha256": "32298d5d01107c67348fac1199380eb9e96b2ce63d184c55aff094e18674251b",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_m867_svss/2.0.0 Beta/techno-sp_ja_JP_m867_svss.tsnvoice",
+      "sha256": "48b1223fa3bda271515300f600a9e2923a3ce6203dc8fb2c0653830aac96013f"
+    },
+    "sizes": [
+      "41150",
+      "51200",
+      "1080000",
+      "7000",
+      "869600",
+      "76800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_m867_svss/2.1.0 Beta/ts_mKpDL7JCkCYG3WWK.dll",
+    "sha256": "30fcee8b27daa1dfb3a258b41c56b5fb8bf174c37d110bf75fd40960284f8220",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_m867_svss/2.1.0 Beta/techno-sp_ja_JP_m867_svss.tsnvoice",
+      "sha256": "48c125210cfd00ac1ee669cadf996224383f9f99913bdce1849ad8d53f670cb3"
+    },
+    "sizes": [
+      "41900",
+      "51200",
+      "1286000",
+      "7000",
+      "1034400",
+      "76800"
+    ]
+  },
+  {
+    "path": "dll/techno-sp_ja_JP_m868_svss/1.1.0/ts_tQESQb4nD967BEuW.dll",
+    "sha256": "2d372ee57f48482a420dcf765b647784cd69ab17e6119a99fe3bb23beec71264",
+    "voice": {
+      "path": "models/techno-sp_ja_JP_m868_svss/1.1.0/techno-sp_ja_JP_m868_svss.tsnvoice",
+      "sha256": "7d38bd684a8e76aa16bef2613c7f5a1cdb964118b366748c0a6f333b8cadcbfb"
+    },
+    "sizes": [
+      "30750",
+      "51200",
+      "1074000",
+      "7000",
+      "864800",
+      "44800"
+    ]
+  }
+]

@@ -1,0 +1,60 @@
+{
+  "phonemes": [
+    {
+      "label": "v@xx^xx-a+i=u_xx%xx^00_00~00-1!1[xx$xx]xx/A:xx-xx-xx@xx~xx/B:1_1_1@JPN|xx/C:1+1+1@JPN&xx/D:xx!xx#xx$xx%xx|xx&xx;xx-xx/E:C4]0^0=n~150!1@40#24+xx]1$4|0[16&0]96=0^100~1#5_0;20$0&120%0[100|0]0-xx^xx+xx~xx=xx@xx$xx!xx%xx#xx|xx|xx-xx&xx&xx+xx[xx;xx]xx;xx~xx~xx^xx^xx@xx[xx#xx=xx!xx~xx+p0!0^0/F:C4#0#0-n$150$1+40%24;xx/G:xx_xx/H:5_5/I:xx_xx/J:2~2@1",
+      "midi": 60,
+      "state_frames": [
+        8,
+        41,
+        21,
+        3,
+        7
+      ]
+    },
+    {
+      "label": "v@xx^a-i+u=e_xx%00^00_00~00-1!1[xx$xx]xx/A:1-1-1@JPN~xx/B:1_1_1@JPN|xx/C:1+1+1@JPN&xx/D:C4!0#0$n%150|1&40;24-xx/E:C4]0^0=n~150!1@40#24+xx]2$3|4[12&24]72=25^75~2#4_4;16$24&96%20[80|0]0-xx^xx+xx~xx=xx@xx$xx!xx%xx#xx|xx|xx-xx&xx&xx+xx[xx;xx]xx;xx~xx~xx^xx^xx@xx[xx#xx=xx!xx~p0+p0!0^0/F:C4#0#0-n$150$1+40%24;xx/G:xx_xx/H:5_5/I:xx_xx/J:2~2@1",
+      "midi": 60,
+      "state_frames": [
+        8,
+        41,
+        21,
+        3,
+        7
+      ]
+    },
+    {
+      "label": "v@a^i-u+e=o_00%00^00_00~00-1!1[xx$xx]xx/A:1-1-1@JPN~xx/B:1_1_1@JPN|xx/C:1+1+1@JPN&xx/D:C4!0#0$n%150|1&40;24-xx/E:C4]0^0=n~150!1@40#24+xx]3$2|8[8&48]48=50^50~3#3_8;12$48&72%40[60|0]0-xx^xx+xx~xx=xx@xx$xx!xx%xx#xx|xx|xx-xx&xx&xx+xx[xx;xx]xx;xx~xx~xx^xx^xx@xx[xx#xx=xx!xx~p0+p0!0^0/F:C4#0#0-n$150$1+40%24;xx/G:xx_xx/H:5_5/I:xx_xx/J:2~2@1",
+      "midi": 60,
+      "state_frames": [
+        8,
+        41,
+        21,
+        3,
+        7
+      ]
+    },
+    {
+      "label": "v@i^u-e+o=xx_00%00^00_00~xx-1!1[xx$xx]xx/A:1-1-1@JPN~xx/B:1_1_1@JPN|xx/C:1+1+1@JPN&xx/D:C4!0#0$n%150|1&40;24-xx/E:C4]0^0=n~150!1@40#24+xx]4$1|12[4&72]24=75^25~4#2_12;8$72&48%60[40|0]0-xx^xx+xx~xx=xx@xx$xx!xx%xx#xx|xx|xx-xx&xx&xx+xx[xx;xx]xx;xx~xx~xx^xx^xx@xx[xx#xx=xx!xx~p0+p0!0^0/F:C4#0#0-n$150$1+40%24;xx/G:xx_xx/H:5_5/I:xx_xx/J:2~2@1",
+      "midi": 60,
+      "state_frames": [
+        8,
+        41,
+        21,
+        3,
+        7
+      ]
+    },
+    {
+      "label": "v@u^e-o+xx=xx_00%00^00_xx~xx-1!1[xx$xx]xx/A:1-1-1@JPN~xx/B:1_1_1@JPN|xx/C:xx+xx+xx@xx&xx/D:C4!0#0$n%150|1&40;24-xx/E:C4]0^0=n~150!1@40#24+xx]1$1|0[4&0]24=0^100~5#1_16;4$96&24%80[20|0]0-xx^xx+xx~xx=xx@xx$xx!xx%xx#xx|xx|xx-xx&xx&xx+xx[xx;xx]xx;xx~xx~xx^xx^xx@xx[xx#xx=xx!xx~p0+xx!0^0/F:xx#xx#xx-xx$xx$xx+xx%xx;xx/G:xx_xx/H:5_5/I:xx_xx/J:2~2@1",
+      "midi": 60,
+      "state_frames": [
+        8,
+        41,
+        21,
+        3,
+        7
+      ]
+    }
+  ],
+  "seed": 1
+}

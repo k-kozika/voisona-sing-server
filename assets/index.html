@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiSona Sing Server</title>
+<style>
+body{font:1rem/1.65 system-ui;color:#162b36;background:#f6f8fa;max-width:40rem;margin:8vh auto;padding:0 1rem}
+h1{font-size:1.6rem}label{display:block;margin:1.3rem 0 .3rem}
+textarea,select,button,audio{box-sizing:border-box;font:inherit;width:100%;padding:.65rem;border:1px solid #9baab3;border-radius:.5rem}
+button{margin:1rem 0;background:#106455;color:white;cursor:pointer}button:disabled{opacity:.65}
+audio{border:none;padding:0}p{color:#a23117}
+</style>
+<h1>VoiSona Sing Server</h1>
+<form>
+<label for="voice">声</label><select id="voice"></select>
+<label for="text">読み上げる文章</label><textarea id="text" rows="5" required maxlength="1000"></textarea>
+<button disabled>合成して再生</button>
+</form>
+<audio controls></audio><p role="alert"></p>
+<script type="module">
+const select = document.querySelector('select'), text = document.querySelector('textarea'),
+      audio = document.querySelector('audio'), button = document.querySelector('button'),
+      error = document.querySelector('p');
+try {
+  const speakers = await (await fetch('/speakers')).json();
+  for (const speaker of speakers) {
+    for (const style of speaker.styles) {
+      select.add(new Option(speaker.name + '（' + style.name + '）', style.id));
+    }
+  }
+  text.value = 'こんにちは。今日はいい天気ですね。';
+  button.disabled = false;
+} catch {error.textContent = '声の一覧を取得できませんでした。'}
+document.querySelector('form').onsubmit = async event => {
+  event.preventDefault();
+  button.disabled = true;
+  button.textContent = '合成中…';
+  error.textContent = '';
+  try {
+    const speaker = select.value;
+    const params = new URLSearchParams({speaker, text:text.value});
+    const query = await fetch('/audio_query?' + params, {method:'POST'});
+    if (!query.ok) throw Error('文章と話者を確認してください。 (' + query.status + ')');
+    const res = await fetch('/synthesis?speaker=' + speaker, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:await query.text()
+    });
+    if (!res.ok) throw Error('合成できませんでした。文章を確認してください。 (' + res.status + ')');
+    if (audio.src) URL.revokeObjectURL(audio.src);
+    audio.src = URL.createObjectURL(await res.blob());
+    await audio.play();
+  } catch (e) {error.textContent = e.message;}
+  finally {button.disabled = false; button.textContent = '合成して再生';}
+};
+</script>
+</html>
