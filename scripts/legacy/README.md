@@ -12,7 +12,8 @@ converted version under `models/`.
 ## Usage
 
 Run from the server repository root on x86-64 Linux with uv, Wine, winegcc,
-GNU objdump (binutils) and a C compiler. The converter has its own Python 3.12 environment and lockfile.
+GNU objdump (binutils) and a C compiler. The converter supports Python 3.12 through 3.14
+and has its own virtual environment and lockfile.
 It runs the DLL during conversion. Use trusted files from your installation.
 
 ```sh
