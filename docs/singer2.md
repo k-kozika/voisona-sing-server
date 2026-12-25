@@ -1,6 +1,6 @@
 # SINGER2 label handling
 
-Nine of the 87 inspected packages use SINGER2. Eight have language branches.
+Thirteen of the 91 tested packages use SINGER2. Nine have language branches.
 [Futaba Kominato and the multilingual inventory](cross-lingual.md) illustrate
 why the loader must check the label format and the language list separately.
 
@@ -15,9 +15,9 @@ The values written into the fields still matter.
 The phoneme flag writer at `140453e60` can emit the high byte as two hex
 digits (`140457bd0`) or all 32 bits, most significant first (`140457af0`).
 Futaba's questions require the latter for the five existing phone positions
-in fields p7 through p11. Missing neighbors should be tested separately.
-The [frontend](../src/synthesis/frontend.rs) currently writes `00` for
-present phones. A probe using the server's pattern matcher and the model's
+in fields p7 through p11. The [frontend](../src/synthesis/frontend.rs)
+writes 32 zero bits for present phones in SINGER2, two hex digits in
+SINGER and `xx` for missing neighbors. A probe using the server's pattern matcher and the model's
 current-phone questions produced these results.
 
 | p9 | Natural | OptionA |
@@ -26,17 +26,16 @@ current-phone questions produced these results.
 | `00000000000000000000000000000000` | true | false |
 | `00000000100000000000000000000000` | false | true |
 
-Also check syllable metadata. The JPN_0 question for the current syllable
-expects `@JPN|0/C:`, while the frontend leaves the optional field at
-`xx`. The intended default remains unverified. Futaba adds skip patterns
+The frontend uses `0` for optional Japanese syllable metadata in SINGER2
+and Cross-Lingual voices to match JPN_0 questions such as `@JPN|0/C:`.
+This default is an assumption. Futaba adds skip patterns
 for state index 0 of a pause following silence, an unknown phone or a pause.
-Do not infer the other eight models' exact question sets from f859.
+Each model supplies its own questions.
 
-## Inference probe
+## Inference
 
-An isolated copy of the server accepted the f859 header and profile, used
-the first HMM, selected the first alpha and kept the first emotion code.
-The ordinary Sing feature path compiled the actual questions.
+For f859 the server uses the first HMM, first alpha and first emotion
+code. It compiles the model's own questions with the following widths.
 
 | Stage | Input width | Output width |
 | --- | ---: | ---: |
@@ -50,9 +49,16 @@ values are 0.535 and 0.5225. HUSKY_SHIFT is 0.92 and 0.46. Verify the
 editor's style controls and postprocessing before treating these as
 independently selectable presets.
 
-With Talk prosody for こんにちは。 the probe reached CNN2 with nine phones,
-45 states and 155 frames. All 14,880 CNN2 values were finite. The Talk
-frontend logged a skipped accent rule. This run still used two-digit flags.
-Only the matcher test above used corrected flags. The second candidate,
-waveform generation and agreement with the editor remain unverified.
-The production loader still excludes SINGER2.
+The other monolingual SINGER2 packages (f701, f712 and f870 version
+2.0.0) use 835 phone features and two state features. Their default
+duration codes have seven, six and one columns respectively.
+
+For packages declaring `MGC0,BAP0,MGC1,BAP1`, CNN1 returns MGC0 at
+index 5 and BAP0 at index 6. CNN2 receives CNN1 in the original order.
+The server swaps those two columns only at the acoustic rendering step
+so the same waveform code handles both layouts.
+
+The text synthesis check produced a non-silent WAV for all four
+monolingual and nine multilingual SINGER2 packages. Only the default
+style was tested. The editor's style-dependent corrections and exact
+audio output remain unverified.

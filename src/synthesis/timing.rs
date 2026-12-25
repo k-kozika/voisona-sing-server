@@ -29,6 +29,12 @@ struct Node {
     yes: Child,
 }
 pub(super) struct DurationModel {
+    readers: Vec<(f64, DurationTree)>,
+    pub label_profile: super::labels::LabelProfile,
+}
+
+struct DurationTree {
+    format: String,
     questions: BTreeMap<String, Vec<Regex>>,
     nodes: BTreeMap<i32, Node>,
     pdfs: Vec<([f64; 5], [f64; 5])>,
@@ -43,6 +49,75 @@ struct Modifier {
 }
 
 impl DurationModel {
+    pub fn load(
+        blobs: &[Vec<u8>],
+        code: Option<&str>,
+        config: &BTreeMap<String, String>,
+    ) -> Result<Self> {
+        let weights = default_weights(blobs.len(), code)?;
+        let mut readers = Vec::new();
+        for (weight, blob) in weights.into_iter().zip(blobs) {
+            if weight != 0. {
+                readers.push((weight, DurationTree::parse(blob)?));
+            }
+        }
+        let format = &readers[0].1.format;
+        ensure!(
+            readers.iter().all(|(_, tree)| &tree.format == format),
+            "mixed HMM label formats"
+        );
+        let label_profile = super::labels::LabelProfile::new(
+            format,
+            config["LABEL_TYPE"] == "SINGER2",
+            config.contains_key("LANGUAGE"),
+        )?;
+        Ok(Self {
+            readers,
+            label_profile,
+        })
+    }
+
+    pub fn distribution(&self, label: &str) -> Result<([f64; 5], [f64; 5])> {
+        let mut means = [0.; 5];
+        let mut variances = [0.; 5];
+        for (weight, reader) in &self.readers {
+            let (mu, var) = reader.distribution(label)?;
+            for i in 0..5 {
+                means[i] += weight * mu[i];
+                variances[i] += weight * var[i];
+            }
+        }
+        Ok((means, variances))
+    }
+}
+
+// The default style selects the first row of the duration code matrix.
+fn default_weights(count: usize, code: Option<&str>) -> Result<Vec<f64>> {
+    if count == 1 {
+        return Ok(vec![1.]);
+    }
+    ensure!(count > 0, "empty HMM set");
+    // Without a code matrix, the style vector directly selects a reader.
+    let Some(code) = code else {
+        let mut weights = vec![0.; count];
+        weights[0] = 1.;
+        return Ok(weights);
+    };
+    let row = code.split(';').next().unwrap();
+    let weights = row
+        .split(',')
+        .map(|v| v.trim().parse::<f64>())
+        .collect::<Result<Vec<_>, _>>()?;
+    ensure!(
+        weights.len() == count
+            && weights.iter().all(|v| v.is_finite() && *v >= 0.)
+            && (weights.iter().sum::<f64>() - 1.).abs() < 1e-5,
+        "invalid duration weights for {count} HMMs"
+    );
+    Ok(weights)
+}
+
+impl DurationTree {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         let plain = bytes.starts_with(b"[GLOBAL]");
         let (metadata, data) = if plain {
@@ -171,7 +246,14 @@ impl DurationModel {
                 pairs,
             });
         }
+        let format = metadata
+            .lines()
+            .find_map(|line| line.strip_prefix("FULLCONTEXT_FORMAT:"))
+            .context("missing HMM label format")?
+            .trim()
+            .to_owned();
         Ok(Self {
+            format,
             questions,
             nodes,
             pdfs,
@@ -275,12 +357,49 @@ mod tests {
     }
 
     #[test]
+    fn interpolates_both_means_and_variances_before_allocation() {
+        let tree = |mu, var| DurationTree {
+            format: "HTS_SVSS_JPN".into(),
+            questions: BTreeMap::from([("always".into(), vec![glob("*").unwrap()])]),
+            nodes: BTreeMap::from([(
+                0,
+                Node {
+                    question: "always".into(),
+                    yes: Child::Pdf(0),
+                    no: Child::Pdf(0),
+                },
+            )]),
+            pdfs: vec![([mu; 5], [var; 5])],
+            modifiers: vec![],
+        };
+        let model = DurationModel {
+            readers: vec![(0.25, tree(4., 8.)), (0.75, tree(8., 4.))],
+            label_profile: super::super::labels::LabelProfile::new("HTS_SVSS_JPN", true, true)
+                .unwrap(),
+        };
+        assert_eq!(model.distribution("label").unwrap(), ([7.; 5], [5.; 5]));
+    }
+
+    #[test]
+    fn default_style_interpolation() {
+        assert_eq!(default_weights(1, None).unwrap(), [1.]);
+        assert_eq!(default_weights(2, None).unwrap(), [1., 0.]);
+        assert_eq!(
+            default_weights(2, Some("0.25,0.75;1,0")).unwrap(),
+            [0.25, 0.75]
+        );
+        for invalid in ["1", "1,-1", "0,0", "NaN,1"] {
+            assert!(default_weights(2, Some(invalid)).is_err());
+        }
+    }
+
+    #[test]
     #[ignore = "requires local reference voice"]
     fn local_hmm_decoding_tree_and_integer_allocation_match_static_fixture() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("models/nitech-jp_ja_JP_f008_svss/2.1.0/nitech-jp_ja_JP_f008_svss.tsnvoice");
         let package = super::super::container::Package::open(&path).unwrap();
-        let model = DurationModel::parse(&package.hmms[0]).unwrap();
+        let model = DurationTree::parse(&package.hmms[0]).unwrap();
         assert_eq!(model.pdfs.len(), 60);
         let (means, variances) = model.distribution("x^xx-k+a=xx_").unwrap();
         let natural = (means.iter().map(|v| v.max(1.0)).sum::<f64>() + 0.5) as usize;

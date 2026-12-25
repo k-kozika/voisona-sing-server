@@ -147,33 +147,36 @@ impl Questions {
         state_width: usize,
         state_columns: usize,
     ) -> Result<Self> {
-        let names: Vec<_> = text
-            .lines()
-            .map(str::trim)
-            .filter(|s| !s.is_empty() && !s.starts_with('#'))
-            .take(frame_width + state_columns)
-            .filter_map(|s| s.split_whitespace().next())
-            .collect();
-        ensure!(
-            names.len() == frame_width + state_columns
-                && matches!(
-                    &names[..2],
-                    [
-                        "Pos_to_Half_C-Frame_in_Phone(Fw)",
-                        "Pos_to_Half_C-Frame_in_Phone(Bw)"
-                    ] | ["Pos_C-Frame_in_Phone(Fw)", "Pos_C-Frame_in_Phone(Bw)"]
-                )
-                && names[2..4]
-                    == [
-                        "Pos_Percent_C-Frame_in_Phone(Fw)",
-                        "Pos_Percent_C-Frame_in_Phone(Bw)"
-                    ]
-                && matches!(names[4], "Phoneme_Duration" | "Phone_Duration")
-                && (state_columns == 0
-                    || names[frame_width..]
-                        == ["Pos_C-State_in_Phone(Fw)", "Pos_C-State_in_Phone(Bw)"]),
-            "unsupported frame/state question order"
-        );
+        if frame_width > 0 {
+            ensure!(frame_width >= 5, "incomplete frame features");
+            let names: Vec<_> = text
+                .lines()
+                .map(str::trim)
+                .filter(|s| !s.is_empty() && !s.starts_with('#'))
+                .take(frame_width + state_columns)
+                .filter_map(|s| s.split_whitespace().next())
+                .collect();
+            ensure!(
+                names.len() == frame_width + state_columns
+                    && matches!(
+                        &names[..2],
+                        [
+                            "Pos_to_Half_C-Frame_in_Phone(Fw)",
+                            "Pos_to_Half_C-Frame_in_Phone(Bw)"
+                        ] | ["Pos_C-Frame_in_Phone(Fw)", "Pos_C-Frame_in_Phone(Bw)"]
+                    )
+                    && names[2..4]
+                        == [
+                            "Pos_Percent_C-Frame_in_Phone(Fw)",
+                            "Pos_Percent_C-Frame_in_Phone(Bw)"
+                        ]
+                    && matches!(names[4], "Phoneme_Duration" | "Phone_Duration")
+                    && (state_columns == 0
+                        || names[frame_width..]
+                            == ["Pos_C-State_in_Phone(Fw)", "Pos_C-State_in_Phone(Bw)"]),
+                "unsupported frame/state question order"
+            );
+        }
         let limits = Regex::new(r"\b(CLIP_MIN|CLIP_MAX|MIN|MAX)=([-+0-9.eE]+)")?;
         let mut rows = Vec::new();
         for line in text
@@ -271,9 +274,10 @@ impl Questions {
             rows.len()
         );
         ensure!(
-            rows[5..frame_width]
-                .iter()
-                .all(|row| matches!(row.kind, Kind::Binary(_))),
+            frame_width == 0
+                || rows[5..frame_width]
+                    .iter()
+                    .all(|row| matches!(row.kind, Kind::Binary(_))),
             "unsupported additional frame questions"
         );
         Ok(Self { rows, frame_width })

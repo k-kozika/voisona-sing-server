@@ -52,19 +52,32 @@ Talk packages, and checks Sing profiles before listing them. It logs excluded
 voices at startup. Full network validation runs when a voice loads. Explicit
 `--model` arguments bypass discovery and trigger full validation at startup.
 
-Japanese ORT profiles supply feature widths, speaker and emotion codes,
+Sing ORT profiles supply feature widths, speaker and emotion codes,
 prenet window sizes and Padé order. The server uses the first emotion code
 and a one-frame vibrato majority filter (no smoothing) when the filter size
 is absent. Output parity with the editor has not been verified.
 
 The server skips original DLL packages. The [legacy converter](../scripts/legacy/README.md)
-embeds the networks for use without Wine or the DLL. Cross-Lingual/CTXNN,
-multi-HMM interpolation and encrypted v2 voices remain unsupported.
-See [Japanese timing in Cross-Lingual voices](cross-lingual.md) for the model inventory and interpolation findings.
+embeds the networks for use without Wine or the DLL. Encrypted v2 voices
+remain unsupported.
 
-For converted Japanese voices the server uses the first emotion and its
-first HMM. It accepts both plain and binary HTS duration data. A missing
-Padé order defaults to 5 for voices without a prenet. These voices feed
+[SINGER2](singer2.md) changes the phone flags in the 118-field labels.
+[Cross-Lingual models](cross-lingual.md) select the Japanese context network
+and HMMs by language even when the package name starts with a different
+locale. The server uses one language throughout an utterance.
+
+The HMM metadata identifies the phone inventory. For monolingual English
+and Mandarin packages the [label adapter](../src/synthesis/labels.rs)
+substitutes approximate sounds, keeping the original Japanese phone count
+and Talk timing. For example, English maps `a` to `aa` and Mandarin maps
+`ts` to `c`. Consonant clusters, stress, tones and Japanese vowel length
+may sound unnatural. Text analysis remains Japanese for all packages.
+
+The server uses the first style's duration weights. If a multi-HMM package
+has no duration codes and the number of style candidates matches the HMM
+count, the server uses the first HMM. Both plain and binary HTS duration
+data are supported. A missing Padé order defaults to 5 for voices without
+a prenet. These voices feed
 the excitation directly to the MLSA filter. For 22-band aperiodicity the
 server approximates the eight logit coefficients by cosine projection on
 equally spaced band centers. This can change breathiness and timbre.
@@ -104,6 +117,16 @@ These tests cover kanji, particles, 24 numeric contexts, HMM durations,
 phoneme boundaries, pitch replay, pauses, invalid pitch, and accent prediction
 across multiple 60-mora windows. Waveform checks include a 1,201-frame render
 across CNN boundaries and a one-frame prenet tail.
+
+The real-model suite also checks the two phone flag formats, selection of
+a non-first Japanese branch, split MGC and multi-HMM duration profiles.
+To keep WAV files and per-package logs for every installed Sing version,
+run the following commands.
+
+```sh
+cargo build --release --example synthesize_text
+python3 scripts/check_text_models.py --text 'こんにちは。' --output target/voice-check
+```
 
 With the server running, use `python3 tests/http_smoke.py` to check metadata,
 request validation, WAV format, and the effect of changing speech speed.

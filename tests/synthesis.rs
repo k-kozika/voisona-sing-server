@@ -479,3 +479,39 @@ fn neural_talk_accent_reaches_duration_and_pitch_and_handles_multiple_windows() 
         "missing naa.bin must not silently fall back to NJD"
     );
 }
+
+#[test]
+#[ignore = "requires the local SINGER2 and multilingual reference packages and ONNX Runtime"]
+fn singer2_and_language_selection_reach_waveform() -> anyhow::Result<()> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("models");
+    // Include Japanese as a non-first language, both flag formats, split MGC
+    // and the six-reader Japanese duration set in f702.
+    for (id, version, binary) in [
+        ("techno-sp_ja_JP_f859_svss", "2.0.0", true),
+        ("techno-sp_ja_JP_f712_svss", "2.0.0", true),
+        ("nitech-jp_en_US_f008_svss", "2.2.0 Cross-Lingual", false),
+        ("techno-sp_zh_TW_f702_svss", "2.2.0 Cross-Lingual", true),
+        ("techno-sp_ja_JP_f868_svss", "2.1.0 Cross-Lingual", true),
+    ] {
+        let path = root.join(id).join(version).join(format!("{id}.tsnvoice"));
+        let mut synth = Synthesizer::load_literal(path, 2)?;
+        let request = synth.prepare_text(&TextRequest::new("こんにちはせかい"))?;
+        assert!(request.phonemes.len() > 10);
+        let first = &request.phonemes[0].label;
+        let flag = if binary {
+            "0".repeat(32)
+        } else {
+            "00".to_string()
+        };
+        assert!(first.contains(&format!("^{flag}_")), "{id}");
+        assert!(first.contains("@JPN|0/C:"), "{id}");
+        let result = synth.synthesize(&request)?;
+        assert_eq!(result.samples.len(), result.report.frames * 240);
+        assert!(result.samples.iter().all(|v| v.is_finite()));
+        assert!(
+            result.report.voiced_frames > 0 && result.report.raw_rms > 1.0,
+            "{id}"
+        );
+    }
+    Ok(())
+}

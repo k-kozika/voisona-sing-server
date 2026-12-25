@@ -86,7 +86,7 @@ for each pair in turn. It requires uv, x86-64 Linux, Wine, winegcc, GNU objdump 
 and several GiB of temporary space. The converter checks both files against
 known SHA-256 pairs before executing the DLL, even with `--no-verify`.
 Only validated packages are published to `<output>/<voice-id>/<version>/`.
-The server needs no DLL and supports Japanese voices only.
+The server needs no DLL. It accepts Japanese text and can also use converted English voices with [approximate pronunciation](implementation.md#scope-and-limitations).
 
 Run again without `--skip-conversion` to resume. A `.conversion.json` file
 beside each original records the hashes of both inputs and the converted

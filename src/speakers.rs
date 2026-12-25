@@ -82,10 +82,6 @@ fn discover(root: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
             if stem.ends_with("_tts") {
                 continue;
             }
-            if stem.ends_with("_svss") && !stem.contains("_ja_JP_") {
-                eprintln!("Skipping {}: non-Japanese voice", path.display());
-                continue;
-            }
             match Synthesizer::check_profile(&path) {
                 Ok(()) => files.push(path),
                 Err(error) => eprintln!("Skipping {}: {error:#}", path.display()),
@@ -182,6 +178,8 @@ pub fn inventory(
             styles,
         });
     }
+    // Keep the original default even when English voice IDs sort first.
+    speakers.sort_by_key(|speaker| speaker.styles[0].id != 0);
     Ok((speakers, models))
 }
 

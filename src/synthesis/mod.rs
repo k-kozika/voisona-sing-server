@@ -1,4 +1,4 @@
-//! Local CPU synthesis for Japanese single-language ORT Song profiles.
+//! Local CPU synthesis of Japanese text with ORT Song profiles.
 //! Japanese text uses the optional local Talk dictionary, followed by a
 //! quarter-note Song score and HMM-derived state times. Optional timing adapters
 //! use unconstrained Song HMM times or Talk DURNN note-length predictions.
@@ -127,6 +127,8 @@ pub struct Synthesizer {
     voice_sha256: String,
     dictionary: Option<JapaneseDictionary>,
     questions: Questions,
+    context: Option<ContextEncoder>,
+    split_mgc: bool,
     ffnn: Network,
     cnn1: Network,
     cnn2: Network,
@@ -151,6 +153,48 @@ fn expect(config: &BTreeMap<String, String>, key: &str, value: &str) -> Result<(
     Ok(())
 }
 
+struct ContextEncoder {
+    unique: (Questions, Network),
+    common: (Questions, Network),
+}
+
+impl ContextEncoder {
+    fn encode(&mut self, request: &SynthesisRequest) -> Result<Vec<f32>> {
+        let mut phones = Vec::new();
+        let mut states = Vec::new();
+        for p in &request.phonemes {
+            self.unique.0.validate(&p.label)?;
+            self.common.0.validate(&p.label)?;
+            phones.extend(self.unique.0.state_features(&p.label, 0));
+            for state in 0..5 {
+                states.extend(self.common.0.state_features(&p.label, state));
+            }
+        }
+        let unique = self.unique.1.sequence(&phones, 0)?;
+        let common = self.common.1.sequence(&states, 0)?;
+        Self::combine(&unique, &common)
+    }
+
+    // One language-specific embedding per phone, five common rows per phone.
+    fn combine(unique: &[f64], common: &[f64]) -> Result<Vec<f32>> {
+        ensure!(
+            unique.len().is_multiple_of(32) && common.len() == 5 * unique.len(),
+            "inconsistent CTXNN outputs"
+        );
+        let mut result = Vec::with_capacity(common.len() * 2);
+        for (i, row) in common.as_chunks::<32>().0.iter().enumerate() {
+            let offset = i / 5 * 32;
+            result.extend(
+                unique[offset..offset + 32]
+                    .iter()
+                    .chain(row)
+                    .map(|&x| x as f32),
+            );
+        }
+        Ok(result)
+    }
+}
+
 struct Profile {
     frame_width: usize,
     state_width: usize,
@@ -163,7 +207,6 @@ struct Profile {
 impl Profile {
     fn parse(config: &BTreeMap<String, String>) -> Result<Self> {
         for (key, value) in [
-            ("LABEL_TYPE", "SINGER"),
             ("SAMPLING_FREQUENCY", "48000"),
             ("FRAME_PERIOD", "240"),
             ("NUM_STATES", "5"),
@@ -178,14 +221,33 @@ impl Profile {
                 .with_context(|| format!("missing {key}"))?
                 .parse()?)
         };
+        let multilingual = config.contains_key("LANGUAGE");
+        if multilingual {
+            for (key, value) in [
+                ("FFNN_NUM_INPUT_DIMENSIONS", "64"),
+                ("ja_JP_UNIQUE_CTXNN_NUM_OUTPUT_DIMENSIONS", "32"),
+                ("COMMON_CTXNN_NUM_OUTPUT_DIMENSIONS", "32"),
+            ] {
+                expect(config, key, value)?;
+            }
+        }
         let frame_width = number("FRAME_CONTEXT_DIMENSIONS")?;
         let phones = number("PHONEME_CONTEXT_DIMENSIONS")?;
         let state_columns = number("STATE_CONTEXT_DIMENSIONS")?;
         ensure!(
-            state_columns == 2 || (state_columns == 0 && phones == 836),
+            if multilingual {
+                state_columns == 0 && phones == 0
+            } else {
+                (phones > 0 && state_columns == 2) || (state_columns == 0 && phones == 836)
+            },
             "unsupported state context"
         );
         let cnn_widths = match config.get("ACOUSTIC_FEATURES").map(String::as_str) {
+            Some("LF0,VIB,MGC0,BAP0,MGC1,BAP1,LAT") => {
+                expect(config, "ACOUSTIC_FEATURE_DIMENSIONS", "2,3,1,1,49,7,40")?;
+                expect(config, "EXCITATION_TYPE", "mlsa_filter_based")?;
+                (7, 96)
+            }
             Some("LF0,VIB,BAP0,MGC,BAP,LAT") => {
                 expect(config, "ACOUSTIC_FEATURE_DIMENSIONS", "2,3,1,50,7,40")?;
                 expect(config, "EXCITATION_TYPE", "mlsa_filter_based")?;
@@ -204,7 +266,10 @@ impl Profile {
         ensure!(
             matches!(
                 (frame_width, phones),
-                (5, 613 | 759 | 821 | 836) | (40, 801)
+                (
+                    5,
+                    0 | 613 | 759 | 821 | 835 | 836 | 859 | 870 | 888 | 903 | 936 | 1002
+                ) | (40, 801)
             ),
             "unsupported frame/phoneme profile {frame_width}/{phones}"
         );
@@ -226,7 +291,10 @@ impl Profile {
             if width == 0 {
                 continue;
             }
-            if !config.contains_key(&format!("{key}_CODE")) {
+            let codes = config
+                .get(&format!("ja_JP_{key}_CODE"))
+                .or_else(|| config.get(&format!("{key}_CODE")));
+            let Some(raw) = codes else {
                 let field = if key == "SPEAKER" {
                     "SPEAKER_INDEX"
                 } else {
@@ -240,10 +308,7 @@ impl Profile {
                 ensure!(index < width, "invalid {key} index");
                 code.extend((0..width).map(|i| if i == index { 1.0 } else { 0.0 }));
                 continue;
-            }
-            let raw = config
-                .get(&format!("{key}_CODE"))
-                .with_context(|| format!("missing {key} code"))?;
+            };
             ensure!(!raw.is_empty(), "empty {key} code");
             for (index, candidate) in raw.split_terminator(';').enumerate() {
                 let values = candidate
@@ -351,20 +416,37 @@ impl Synthesizer {
             profile.state_width,
             profile.state_columns,
         )?;
-        ensure!(
-            package.hmms.len() == 1
-                || (package.hmms.len() == 2
-                    && package
+        let duration_code = package
+            .config
+            .get(if package.context_questions.is_some() {
+                "ja_JP_HMM_DUR_CODE"
+            } else {
+                "HMM_DUR_CODE"
+            })
+            .map(String::as_str);
+        if duration_code.is_none() && package.hmms.len() > 1 {
+            let candidates = package
+                .config
+                .get("EMOTION_CODE")
+                .map(|s| s.split_terminator(';').count())
+                .or_else(|| {
+                    package
                         .config
                         .get("AVAILABLE_EMOTION_INDICES")
-                        .is_some_and(|s| s == "0,1")),
-            "unsupported HMM selection"
-        );
+                        .map(|s| s.split(',').count())
+                });
+            ensure!(
+                candidates == Some(package.hmms.len()),
+                "no duration code for {} HMMs and {candidates:?} styles",
+                package.hmms.len()
+            );
+        }
         ensure!(
             !package.networks.contains_key("DURNN"),
             "DURNN timing is unsupported"
         );
-        let duration_model = timing::DurationModel::parse(&package.hmms[0])?;
+        let duration_model =
+            timing::DurationModel::load(&package.hmms, duration_code, &package.config)?;
         let noise_gate = match package.config.get("NOISE_GATE_TYPE").map(String::as_str) {
             Some("c0_threshold") => Some(
                 package
@@ -383,13 +465,49 @@ impl Synthesizer {
                 .with_context(|| format!("missing {role}"))?;
             Network::new(&blob, threads).with_context(|| format!("load {role} in ONNX Runtime"))
         };
+        let context = if let Some((unique, common)) = package.context_questions {
+            let mut branch = |role: &str, schema: String| -> Result<_> {
+                let model = load(role)?;
+                ensure!(
+                    model.input_shapes.len() == 1 && model.output_shape[2] == 32,
+                    "invalid {role} shape"
+                );
+                let prefix = if role == "UNIQUE_CTXNN" {
+                    "ja_JP_UNIQUE_CTXNN"
+                } else {
+                    role
+                };
+                expect(
+                    &package.config,
+                    &format!("{prefix}_NUM_INPUT_DIMENSIONS"),
+                    &model.input_shapes[0][2].to_string(),
+                )?;
+                let questions = Questions::compile(&schema, 0, model.input_shapes[0][2], 0)
+                    .with_context(|| format!("compile {role} questions"))?;
+                Ok((questions, model))
+            };
+            Some(ContextEncoder {
+                unique: branch("UNIQUE_CTXNN", unique)?,
+                common: branch("COMMON_CTXNN", common)?,
+            })
+        } else {
+            None
+        };
         let ffnn = load("FFNN")?;
         let cnn1 = load("CNN1")?;
         let cnn2 = load("CNN2")?;
         let (first_width, second_width) = profile.cnn_widths;
         let cnn_width = 1 + profile.code.len() + profile.frame_width + 1024;
         for (model, input, output) in [
-            (&ffnn, profile.state_width, 1024),
+            (
+                &ffnn,
+                if context.is_some() {
+                    64
+                } else {
+                    profile.state_width
+                },
+                1024,
+            ),
             (&cnn1, cnn_width, first_width),
             (&cnn2, cnn_width + first_width, second_width),
         ] {
@@ -420,6 +538,10 @@ impl Synthesizer {
             .config
             .get("ALPHA")
             .context("missing ALPHA")?
+            .split(',')
+            .next()
+            .unwrap()
+            .trim()
             .parse()?;
         ensure!(
             alpha.is_finite() && (0.0..0.6).contains(&alpha),
@@ -437,6 +559,8 @@ impl Synthesizer {
             voice_sha256: package.sha256,
             dictionary,
             questions,
+            context,
+            split_mgc: package.config["ACOUSTIC_FEATURES"].contains("MGC0"),
             ffnn,
             cnn1,
             cnn2,
@@ -574,7 +698,7 @@ impl Synthesizer {
                 source.phone.clone()
             };
             ensure!(
-                fields[3] == normalized,
+                fields[3] == self.duration_model.label_profile.phone(&normalized),
                 "Talk/Sing phone mismatch: {} vs {}",
                 source.phone,
                 fields[3]
@@ -595,13 +719,18 @@ impl Synthesizer {
             "features: {} phonemes, {frames} frames",
             request.phonemes.len()
         );
-        let mut state_input =
-            Vec::with_capacity(request.phonemes.len() * 5 * self.ffnn.input_shapes[0][2]);
-        for phoneme in &request.phonemes {
-            for s in 0..5 {
-                state_input.extend(self.questions.state_features(&phoneme.label, s));
+        let state_input = if let Some(context) = &mut self.context {
+            context.encode(request)?
+        } else {
+            let mut state_input =
+                Vec::with_capacity(request.phonemes.len() * 5 * self.ffnn.input_shapes[0][2]);
+            for phoneme in &request.phonemes {
+                for s in 0..5 {
+                    state_input.extend(self.questions.state_features(&phoneme.label, s));
+                }
             }
-        }
+            state_input
+        };
         let embedding = self.ffnn.sequence(&state_input, 0)?;
         let score = score_pitch(request, frames);
         let width = self.cnn1.input_shapes[0][2];
@@ -642,6 +771,11 @@ impl Synthesizer {
         }
         eprintln!("inference: CNN2");
         let second = self.cnn2.sequence(&second_input, 200)?;
+        // CNN2 consumes the original order. Canonicalize only for the DSP.
+        let mut first = first;
+        if self.split_mgc {
+            canonicalize_split_mgc(&mut first);
+        }
         let (lf0, mut mgc, bap, latent) =
             acoustic_features(&first, &second, &pitched, self.vib_window);
         if let Some(threshold) = self.noise_gate {
@@ -912,6 +1046,12 @@ fn majority(values: &[bool], window: usize) -> Vec<bool> {
 
 type AcousticFeatures = (Vec<f64>, Vec<[f64; 50]>, Vec<[f64; 8]>, Vec<f32>);
 
+fn canonicalize_split_mgc(first: &mut [f64]) {
+    for frame in first.as_chunks_mut::<7>().0 {
+        frame.swap(5, 6);
+    }
+}
+
 fn acoustic_features(
     first: &[f64],
     second: &[f64],
@@ -1020,6 +1160,27 @@ mod tests {
             japanese += 1;
         }
         assert_eq!(japanese, 29);
+    }
+
+    #[test]
+    fn context_outputs_follow_phone_then_state_order() {
+        let unique: Vec<_> = (0..64).map(f64::from).collect();
+        let common: Vec<_> = (100..420).map(f64::from).collect();
+        let rows = ContextEncoder::combine(&unique, &common).unwrap();
+        assert_eq!(rows.len(), 640);
+        for (i, row) in rows.as_chunks::<64>().0.iter().enumerate() {
+            assert_eq!(row[0], (i / 5 * 32) as f32);
+            assert_eq!(row[32], (100 + i * 32) as f32);
+        }
+        assert!(ContextEncoder::combine(&unique, &common[32..]).is_err());
+    }
+
+    #[test]
+    fn split_mgc_uses_cnn1_column_five_for_gain() {
+        let mut first = [5.5, 1., 0., 6., 0., 3., -0.8];
+        canonicalize_split_mgc(&mut first);
+        let (_, mgc, bap, latent) = acoustic_features(&first, &[0.; 96], &[true], 1);
+        assert_eq!((mgc[0][0], bap[0][0], latent.len()), (3., -0.8, 40));
     }
 
     #[test]

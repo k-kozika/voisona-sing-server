@@ -10,6 +10,7 @@ pub(super) struct Package {
     pub questions: String,
     pub networks: BTreeMap<String, Vec<u8>>,
     pub vocoder: BTreeMap<String, String>,
+    pub context_questions: Option<(String, String)>,
     pub hmms: Vec<Vec<u8>>,
 }
 
@@ -153,32 +154,40 @@ pub(super) fn decode_block(block: &[u8], out: &mut Vec<u8>) {
 }
 
 impl Package {
-    fn check_header(outer: &mut Reader<'_>) -> Result<()> {
+    fn check_header(outer: &mut Reader<'_>) -> Result<&'static str> {
         ensure!(
             outer.integer(4)? == 1,
             "only version-1 Song packages are supported"
         );
         ensure!(outer.integer(4)? == 0, "unsupported Song header flags");
-        ensure!(
-            outer.integer(1)? == 0,
-            "only SINGER label packages are supported"
-        );
-        Ok(())
+        match outer.integer(1)? {
+            0 => Ok("SINGER"),
+            5 => Ok("SINGER2"),
+            other => bail!("unsupported Song label selector {other}"),
+        }
     }
 
-    fn check_runtime(config: &BTreeMap<String, String>) -> Result<()> {
+    fn languages(config: &BTreeMap<String, String>) -> Result<Vec<&str>> {
+        let Some(value) = config.get("LANGUAGE") else {
+            return Ok(Vec::new());
+        };
+        let languages: Vec<_> = value.split(',').map(str::trim).collect();
         ensure!(
-            !config.contains_key("LANGUAGE"),
-            "Cross-Lingual synthesis is not implemented"
+            languages.iter().filter(|&&l| l == "ja_JP").count() == 1,
+            "expected one Japanese language branch"
         );
+        Ok(languages)
+    }
+
+    fn check_runtime(config: &BTreeMap<String, String>) -> Result<Vec<&str>> {
         ensure!(
             config.get("RUNTIME_TYPE").map(String::as_str) == Some("onnxruntime"),
             "this runtime requires an ORT Song voice"
         );
-        Ok(())
+        Self::languages(config)
     }
 
-    // The first block of a single-language ORT voice contains its primary
+    // The first block of an ORT voice contains its primary
     // configuration. Leave the much larger network blocks on disk until use.
     pub fn inspect(path: &Path) -> Result<BTreeMap<String, String>> {
         let config = Self::read_config(path)?;
@@ -197,7 +206,7 @@ impl Package {
             bytes: &header,
             pos: 0,
         };
-        Self::check_header(&mut reader)?;
+        let label = Self::check_header(&mut reader)?;
         let n = reader.integer(4)?;
         ensure!(
             (1..=1024 * 1024).contains(&n) && (n + 13) as u64 <= size,
@@ -212,6 +221,7 @@ impl Package {
             pos: 0,
         }
         .config()?;
+        super::expect(&config, "LABEL_TYPE", label)?;
         ensure!(size > (n + 13) as u64, "missing voice network blocks");
         Ok(config)
     }
@@ -227,7 +237,7 @@ impl Package {
             bytes: &raw,
             pos: 0,
         };
-        Self::check_header(&mut outer)?;
+        let label = Self::check_header(&mut outer)?;
         let mut decoded = Vec::with_capacity(raw.len());
         while outer.pos < raw.len() {
             let size = outer.integer(4)?;
@@ -239,19 +249,47 @@ impl Package {
             pos: 0,
         };
         let config = reader.config()?;
-        Self::check_runtime(&config)?;
+        super::expect(&config, "LABEL_TYPE", label)?;
+        let languages = Self::check_runtime(&config)?;
         let questions = std::str::from_utf8(reader.blob()?)?.to_owned();
         let mut networks = BTreeMap::new();
+        let mut unique = None;
+        for &language in &languages {
+            let schema = reader.blob()?;
+            let model = reader.network()?.context("missing unique CTXNN")?;
+            if language == "ja_JP" {
+                unique = Some(std::str::from_utf8(schema)?.to_owned());
+                networks.insert("UNIQUE_CTXNN".into(), model);
+            }
+        }
+        let context_questions = if let Some(unique) = unique {
+            let common = std::str::from_utf8(reader.blob()?)?.to_owned();
+            networks.insert(
+                "COMMON_CTXNN".into(),
+                reader.network()?.context("missing common CTXNN")?,
+            );
+            Some((unique, common))
+        } else {
+            None
+        };
         for role in ["FFNN", "CNN1", "CNN2", "DURNN"] {
             if let Some(bytes) = reader.network()? {
                 networks.insert(role.to_owned(), bytes);
             }
         }
-        let count = reader.integer(1)?;
-        let mut hmms = Vec::with_capacity(count);
-        for _ in 0..count {
-            hmms.push(reader.blob()?.to_vec());
+        let mut hmms = Vec::new();
+        // A monolingual voice has one default set, regardless of its locale.
+        for index in 0..languages.len().max(1) {
+            let selected = languages.is_empty() || languages[index] == "ja_JP";
+            let count = reader.integer(1)?;
+            for _ in 0..count {
+                let bytes = reader.blob()?;
+                if selected {
+                    hmms.push(bytes.to_vec());
+                }
+            }
         }
+        ensure!(!hmms.is_empty(), "missing duration HMMs");
         // Older Song profiles can end after the HMM set and use the MLSA
         // excitation path. Neural vocoder configuration/model sets are optional.
         let vocoder = if reader.pos < decoded.len() {
@@ -283,6 +321,7 @@ impl Package {
             questions,
             networks,
             vocoder,
+            context_questions,
             hmms,
         })
     }
@@ -362,6 +401,29 @@ impl TalkDurationPackage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn label_selector_does_not_imply_a_language_list() {
+        for (selector, label) in [(0, "SINGER"), (5, "SINGER2")] {
+            let bytes = [1, 0, 0, 0, 0, 0, 0, 0, selector];
+            let mut reader = Reader {
+                bytes: &bytes,
+                pos: 0,
+            };
+            assert_eq!(Package::check_header(&mut reader).unwrap(), label);
+        }
+        let mut config = BTreeMap::new();
+        assert!(Package::languages(&config).unwrap().is_empty());
+        config.insert("LANGUAGE".into(), "en_US,ja_JP,zh_CN".into());
+        assert_eq!(
+            Package::languages(&config).unwrap(),
+            ["en_US", "ja_JP", "zh_CN"]
+        );
+        for invalid in ["en_US,zh_CN", "ja_JP,ja_JP"] {
+            config.insert("LANGUAGE".into(), invalid.into());
+            assert!(Package::languages(&config).is_err());
+        }
+    }
 
     #[test]
     fn block_permutation_matches_known_python_decoder_vector() {

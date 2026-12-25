@@ -19,8 +19,9 @@ cargo run --release
 The first command downloads the Japanese dictionary and all available
 Talk and Sing versions, including trials. Add `--no-trials` to exclude trials.
 The server uses one compatible Japanese Talk package for rhythm and intonation.
-The server automatically lists all compatible Japanese Sing packages under
-`models/`, including installed trials. Select a version from the style menu
+The server lists compatible Sing packages in `models/`, including SINGER2
+and Cross-Lingual versions. Cross-Lingual voices use Japanese. English-only
+and Mandarin-only voices approximate Japanese sounds. Select a version from the style menu
 when a speaker has multiple versions. Restart after adding packages.
 
 The downloader saves older voices and their DLLs in `legacy/` and automatically

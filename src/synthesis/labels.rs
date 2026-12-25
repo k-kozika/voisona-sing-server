@@ -68,9 +68,92 @@ pub(super) fn numeric_field(pattern: &str) -> Result<usize> {
     Ok(indices[0])
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct LabelProfile {
+    pub language: &'static str,
+    pub flags: &'static str,
+    pub syllable: &'static str,
+}
+
+impl LabelProfile {
+    pub fn new(format: &str, binary: bool, multilingual: bool) -> Result<Self> {
+        let flags = if binary {
+            "00000000000000000000000000000000"
+        } else {
+            "00"
+        };
+        let (language, syllable) = match format {
+            "HTS_SVSS_ENG" if !multilingual => ("ENG", "00"),
+            "HTS_SVSS_MAN" if !multilingual => ("CHI", "0"),
+            "HTS_SVSS_JPN" => ("JPN", if binary || multilingual { "0" } else { "xx" }),
+            _ => anyhow::bail!("unexpected duration label format {format}"),
+        };
+        Ok(Self {
+            language,
+            flags,
+            syllable,
+        })
+    }
+
+    // Approximate Japanese Talk phones in monolingual inventories.
+    pub fn phone<'a>(&self, phone: &'a str) -> &'a str {
+        match (self.language, phone) {
+            ("JPN", _) => phone,
+            (_, "ky") => "k",
+            (_, "gy") => "g",
+            (_, "ny") => "n",
+            (_, "my") => "m",
+            (_, "py") => "p",
+            (_, "by") => "b",
+            (_, "ry") => "r",
+            (_, "dy") => "d",
+            (_, "ty") => "t",
+            ("ENG", "a") => "aa",
+            ("ENG", "i") => "iy",
+            ("ENG", "u") => "uw",
+            ("ENG", "e") => "eh",
+            ("ENG", "o") => "ow",
+            ("ENG", "N") => "n",
+            ("ENG", "j") => "jh",
+            ("ENG", "h" | "hy") => "hh",
+            ("ENG", "ts") => "s",
+            ("CHI", "N") => "en",
+            ("CHI", "sh") => "sx",
+            ("CHI", "w") => "u",
+            ("CHI", "y") => "i",
+            ("CHI", "ch") => "q",
+            ("CHI", "ts") => "c",
+            ("CHI", "hy") => "h",
+            _ => phone,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn label_type_and_language_are_independent() {
+        let jp = LabelProfile::new("HTS_SVSS_JPN", true, false).unwrap();
+        assert_eq!(jp.flags, "0".repeat(32));
+        assert_eq!(jp.phone("ky"), "ky");
+        let cross = LabelProfile::new("HTS_SVSS_JPN", false, true).unwrap();
+        assert_eq!((cross.flags, cross.syllable), ("00", "0"));
+        assert!(LabelProfile::new("HTS_SVSS_ENG", false, true).is_err());
+        assert_eq!(
+            LabelProfile::new("HTS_SVSS_ENG", false, false)
+                .unwrap()
+                .phone("i"),
+            "iy"
+        );
+        assert_eq!(
+            LabelProfile::new("HTS_SVSS_MAN", false, false)
+                .unwrap()
+                .phone("sh"),
+            "sx"
+        );
+    }
+
     #[test]
     fn fields_roundtrip_and_numeric_delimiters_disambiguate() {
         let fields: Vec<String> = (0..118).map(|i| i.to_string()).collect();

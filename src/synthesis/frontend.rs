@@ -272,8 +272,8 @@ pub(super) fn prepare_pitched_score(
             for delta in 0..5 {
                 let index = (global as isize) + delta as isize - 2;
                 if index >= 0 && (index as usize) < phones.len() {
-                    f[1 + delta] = phones[index as usize].to_owned();
-                    f[6 + delta] = "00".to_owned();
+                    f[1 + delta] = hmm.label_profile.phone(phones[index as usize]).to_owned();
+                    f[6 + delta] = hmm.label_profile.flags.to_owned();
                 }
             }
             f[11] = (local + 1).min(9).to_string();
@@ -295,7 +295,8 @@ pub(super) fn prepare_pitched_score(
                     f[slot] = syllables[n].len().min(9).to_string();
                     f[slot + 1] = "1".to_owned();
                     f[slot + 2] = "1".to_owned();
-                    f[slot + 3] = "JPN".to_owned();
+                    f[slot + 3] = hmm.label_profile.language.to_owned();
+                    f[slot + 4] = hmm.label_profile.syllable.to_owned();
                 }
             }
             for (slot, neighbor) in [
