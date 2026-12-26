@@ -238,27 +238,7 @@ impl TalkPronunciation {
             }
         } else {
             for token in &reading.tokens {
-                // Native NJD reads optional CSV fields (140497f10). MeCab's
-                // unknown-word rows can contain only the four POS fields.
-                // Adapt their absent fields to the Rust NJD defaults; let the
-                // retained NJD pronunciation pass infer their reading.
-                let expanded;
-                let feature = if token.unknown && token.feature.split(',').count() < 11 {
-                    let mut fields: Vec<_> = token.feature.split(',').collect();
-                    ensure!(
-                        (4..=10).contains(&fields.len()),
-                        "invalid unknown-word feature row"
-                    );
-                    while fields.len() < 12 {
-                        fields.push(if fields.len() == 9 { "*/*" } else { "*" });
-                    }
-                    expanded = fields.join(",");
-                    &expanded
-                } else {
-                    &token.feature
-                };
-                njd.nodes
-                    .extend(numbers::load_node(&token.surface, feature)?);
+                njd.nodes.extend(numbers::load_token(token)?);
             }
         }
         // Keep the existing NJD linguistic passes. Their output pronunciation
@@ -330,6 +310,33 @@ impl TalkPronunciation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "requires local Talk Japanese dictionary"]
+    fn compounds_keep_word_accents_with_and_without_numbers() -> Result<()> {
+        let dictionary = crate::synthesis::JapaneseDictionary::open(
+            crate::synthesis::JapaneseDictionary::default_path(),
+        )?;
+        let reading = dictionary.analyze("ありがとうございます")?;
+        assert_eq!(reading.kana, "アリガトーゴザイマス");
+        assert_eq!(reading.tokens.len(), 1);
+        assert!(reading.tokens[0].feature.contains("ありがとう:ございます"));
+        let rules = TalkPronunciation::load(&reading.dictionary_path)?;
+        for text in ["ありがとうございます", "1本ありがとうございます"] {
+            let reading = dictionary.analyze(text)?;
+            let report = rules.structure(&reading)?;
+            let words: Vec<_> = report
+                .words
+                .iter()
+                .map(|w| (w.surface.as_str(), w.lexical_accent))
+                .collect();
+            assert!(words.ends_with(&[("ありがとう", 2), ("ございます", 4)]));
+        }
+        let reading = dictionary.analyze("生麦生米生卵")?;
+        assert_eq!(reading.kana, "ナマムギナマゴメナマタマゴ");
+        assert_eq!(rules.structure(&reading)?.words.len(), 3);
+        Ok(())
+    }
+
     #[test]
     #[ignore = "requires local Talk dict.bin"]
     fn native_tables_drive_moras_special_symbols_and_word_attributes() {

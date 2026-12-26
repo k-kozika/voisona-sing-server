@@ -214,6 +214,23 @@ pub struct ReadingToken {
     pub feature: String,
     pub unknown: bool,
 }
+
+// NJD expands the original CSV into words. Only the kana preview joins them.
+fn compound_pronunciation(fields: &[&str]) -> Result<String> {
+    let parts = fields.get(6..10).context("missing compound word fields")?;
+    let count = parts[0].split(':').count();
+    // WordEntry::load zips the four columns and would silently drop excess parts.
+    ensure!(
+        count > 1
+            && parts.iter().all(|field| {
+                field.split(':').count() == count && field.split(':').all(|s| !s.is_empty())
+            }),
+        "inconsistent compound word fields for {:?}",
+        parts[0]
+    );
+    Ok(parts[2].replace(':', ""))
+}
+
 #[derive(Debug, Serialize)]
 pub struct DictionaryReading {
     pub kana: String,
@@ -587,6 +604,10 @@ impl JapaneseDictionary {
                 .unwrap_or(surface);
             let normalized = if fields.first() == Some(&"記号") {
                 String::new()
+            } else if fields.get(6).is_some_and(|s| s.contains(':'))
+                || fields.get(8).is_some_and(|s| s.contains(':'))
+            {
+                self.clean_pronunciation(&compound_pronunciation(&fields)?)
             } else {
                 self.clean_pronunciation(pronunciation)
             };
@@ -635,6 +656,28 @@ impl JapaneseDictionary {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn compound_columns_must_describe_the_same_words() {
+        let mut fields = [
+            "名詞",
+            "一般",
+            "*",
+            "*",
+            "*",
+            "*",
+            "中:一日",
+            "ナカ:イチニチ",
+            "ナカ:イチニチ",
+            "1/2:4/4",
+            "*",
+        ];
+        assert_eq!(compound_pronunciation(&fields).unwrap(), "ナカイチニチ");
+        fields[9] = "1/2";
+        assert!(compound_pronunciation(&fields).is_err());
+        fields[9] = "1/2:";
+        assert!(compound_pronunciation(&fields).is_err());
+    }
+
     #[test]
     fn malformed_configuration_fails_without_slicing_panics() {
         assert!(config(&[0; 7], &mut 0).is_err());
@@ -700,5 +743,9 @@ mod tests {
             assert!(reading.number_tokens.is_some(), "{text}");
         }
         assert!(dictionary.analyze("123🦄").is_err());
+        assert_eq!(
+            dictionary.analyze("ＣＣＤー０５００").unwrap().kana,
+            "シーシーディーゼロゴーゼロゼロ"
+        );
     }
 }

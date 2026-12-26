@@ -82,7 +82,21 @@ fn canonical_digit<'a>(rules: &'a Rules, surface: &str) -> Option<&'a str> {
 }
 
 pub(super) fn load_node(surface: &str, feature: &str) -> Result<Vec<NJDNode>> {
+    parse_node(surface, feature, false)
+}
+
+pub(super) fn load_token(token: &ReadingToken) -> Result<Vec<NJDNode>> {
+    parse_node(&token.surface, &token.feature, token.unknown)
+}
+
+fn parse_node(surface: &str, feature: &str, unknown: bool) -> Result<Vec<NJDNode>> {
     let mut fields = feature.split(',').collect::<Vec<_>>();
+    // Unknown MeCab entries may only supply POS. Pad them before either NJD pass.
+    if unknown && (4..=10).contains(&fields.len()) {
+        while fields.len() < 12 {
+            fields.push(if fields.len() == 9 { "*/*" } else { "*" });
+        }
+    }
     ensure!(
         (11..=12).contains(&fields.len()),
         "unsupported NJD feature column count for {surface:?}"
@@ -165,7 +179,14 @@ pub(super) fn process(rules: &Rules, tokens: &[ReadingToken]) -> Result<Option<V
             }
             njd.nodes.extend(split);
         } else {
-            njd.nodes.extend(load_node(&token.surface, &token.feature)?);
+            // Padding a short symbol row would silently discard an unreadable
+            // unknown token during numeric conversion.
+            ensure!(
+                !token.unknown || !token.pronunciation.is_empty() || fields.len() >= 11,
+                "unknown token without pronunciation: {:?}",
+                token.surface
+            );
+            njd.nodes.extend(load_token(token)?);
         }
     }
     digit_sequence::njd_digit_sequence(&mut njd);
